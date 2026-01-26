@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<header class="mb-8">
+    <div class="flex items-center justify-between">
+        <h1 class="text-3xl font-bold tracking-tight text-white">Dashboard</h1>
+        <div class="flex gap-4">
+            <a href="{{ url_for('register_patient_form') }}" class="btn btn-secondary">
+                <i data-lucide="user-plus" class="w-4 h-4 mr-2"></i>
+                Register New Patient
+            </a>
+            <a href="{{ url_for('verify_patient_api') }}" class="btn btn-primary">
+                <i data-lucide="scan-face" class="w-4 h-4 mr-2"></i>
+                Verify Patient
+            </a>
+        </div>
+    </div>
+</header>
+<div class="bg-gray-800 border border-gray-700 shadow-md rounded-lg overflow-hidden">
+    <div class="px-4 py-5 sm:px-6">
+        <h3 class="text-lg font-medium leading-6 text-white">Registered Patients</h3>
+        <p class="mt-1 max-w-2xl text-sm text-gray-400">A list of all patients registered in the system.</p>
+    </div>
+    <div class="border-t border-gray-700">
+        {% if patients %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-700">
+                <thead class="bg-gray-700/50">
+                    <tr>
+                        <th scope="col" class="table-header">Name</th>
+                        <th scope="col" class="table-header">Unique ID</th>
+                        <th scope="col" class="table-header">Registration Date</th>
+                        <th scope="col" class="table-header">Last Verified</th>
+                        <th scope="col" class="table-header">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-gray-800 divide-y divide-gray-700">
+                    {% for patient in patients %}
+                    <tr>
+                        <td class="table-cell font-medium text-white">{{ patient['name'] }}</td>
+                        <td class="table-cell font-mono text-sm">{{ patient['unique_identifier'] }}</td>
+                        <td class="table-cell">{{ patient['registration_date'] }}</td>
+                        <td class="table-cell">{{ patient['last_verified_date'] if patient['last_verified_date'] else 'N/A' }}</td>
+                        <td class="table-cell">
+                            <span class="status-badge {{ patient['treatment_status']|lower }}">{{ patient['treatment_status'] }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-12 px-4">
+            <i data-lucide="users-2" class="mx-auto h-12 w-12 text-gray-500"></i>
+            <h3 class="mt-2 text-sm font-medium text-white">No patients found</h3>
+            <p class="mt-1 text-sm text-gray-400">Get started by registering a new patient.</p>
+            <div class="mt-6">
+                <a href="{{ url_for('register_patient_form') }}" class="btn btn-primary">
+                    <i data-lucide="user-plus" class="-ml-1 mr-2 h-5 w-5"></i>
+                    Register Patient
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

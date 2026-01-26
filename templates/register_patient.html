@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% block title %}Register Patient{% endblock %}
+
+{% block content %}
+<header class="mb-8">
+    <h1 class="text-3xl font-bold tracking-tight text-white">Register New Patient</h1>
+    <p class="mt-1 text-gray-400">Capture the patient's image using the webcam and enter their name to register.</p>
+</header>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="bg-gray-800 border border-gray-700 shadow-md rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4 text-white">Patient Details</h2>
+        <form id="register-form" class="space-y-4">
+            <div>
+                <label for="patient-name" class="block text-sm font-medium text-gray-300">Patient Name</label>
+                <input type="text" name="patient-name" id="patient-name" required
+                       class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+            </div>
+            <div>
+                <button type="submit" id="register-button" class="btn btn-primary w-full flex justify-center items-center gap-2">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                    <span>Capture & Register</span>
+                </button>
+            </div>
+        </form>
+    </div>
+    <div class="bg-gray-800 border border-gray-700 shadow-md rounded-lg p-6 flex flex-col items-center justify-center">
+        <h2 class="text-xl font-semibold mb-4 text-white">Live Camera Feed</h2>
+        <div class="w-full aspect-video bg-black rounded-md overflow-hidden relative">
+            <video id="camera-feed" playsinline autoplay muted class="w-full h-full object-cover"></video>
+            <div id="camera-overlay" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white text-lg hidden">
+                <div class="loader"></div> <span class="ml-3">Processing...</span>
+            </div>
+        </div>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+        <p id="camera-status" class="mt-2 text-sm text-gray-500">Initializing camera...</p>
+    </div>
+</div>
+<div id="notification" class="hidden fixed top-5 right-5 p-4 rounded-md text-white max-w-sm shadow-lg"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script type="module">
+    document.addEventListener('DOMContentLoaded', () => {
+        initCamera({
+            videoEl: '#camera-feed',
+            canvasEl: '#camera-canvas',
+            statusEl: '#camera-status',
+            formEl: '#register-form',
+            submitBtnEl: '#register-button',
+            overlayEl: '#camera-overlay',
+            notificationEl: '#notification',
+            endpoint: "{{ url_for('register_patient_api') }}",
+            mode: 'register'
+        });
+    });
+</script>
+{% endblock %}
