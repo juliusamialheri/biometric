@@ -6,15 +6,11 @@ class Config:
     Settings are defined as class variables.
     """
     # Secret key for session management and security.
-    # It's recommended to set this as an environment variable for production.
-    #SECRET_KEY = os.environ.get('SECRET_KEY') or 'your-super-secret-key-that-you-should-change'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-key-for-testing-only'
     
     # Database configuration.
-    # Specifies the database URI for SQLAlchemy. Here we use SQLite.
-    #SQLALCHEMY_DATABASE_URI = 'sqlite:///patient_id.db'
-    
-    SECRET_KEY = 'your-secret'
-    SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'instance', 'database.db')
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
+        'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'instance', 'database.db')
 
     # Disables a feature of Flask-SQLAlchemy that signals the application
     # every time a change is about to be made in the database.

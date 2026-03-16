@@ -1,5 +1,5 @@
 import os
-import pickle
+import json
 from deepface import DeepFace
 
 # Define the directory where facial embedding files will be stored.
@@ -24,11 +24,15 @@ def create_embedding(patient_id, base64_img):
             enforce_detection=True # Ensure a face is found
         )
 
-        # Serialize and save the embedding vector using pickle.
-        # This is more efficient than storing large blobs in the database.
-        embedding_path = os.path.join(EMBEDDINGS_DIR, f"patient_{patient_id}.pkl")
-        with open(embedding_path, "wb") as f:
-            pickle.dump(embedding_vector, f)
+        # Serialize and save the embedding vector using JSON.
+        # This is safer than using pickle.
+        embedding_path = os.path.join(EMBEDDINGS_DIR, f"patient_{patient_id}.json")
+
+        # DeepFace.represent returns a list of dictionaries if multiple faces are found,
+        # or a single dictionary. Each dictionary contains the 'embedding'.
+        # We ensure we're saving the list.
+        with open(embedding_path, "w") as f:
+            json.dump(embedding_vector, f)
 
         return embedding_path, "Embedding created successfully."
 
@@ -65,25 +69,43 @@ def find_matching_patient(image_data, all_patients):
     try:
         # First, ensure a face is present in the live image by trying to represent it.
         # This avoids running unnecessary comparisons if the input is invalid.
-        live_embedding = DeepFace.represent(
+        live_embeddings = DeepFace.represent(
             img_path=image_data,
             model_name=FACE_MODEL,
             detector_backend=DETECTOR_BACKEND,
             enforce_detection=True
         )
 
+        if not live_embeddings:
+             return None, "No face detected in the camera feed."
+
+        # Use the first detected face for comparison
+        live_embedding = live_embeddings[0]["embedding"]
+
         for patient in all_patients:
             embedding_path = patient['face_embedding_path']
             if not os.path.exists(embedding_path):
                 continue # Skip if the embedding file is missing
 
+            # Load the stored embedding from JSON
+            try:
+                with open(embedding_path, "r") as f:
+                    stored_embeddings = json.load(f)
+
+                if not stored_embeddings:
+                    continue
+
+                stored_embedding = stored_embeddings[0]["embedding"]
+            except (json.JSONDecodeError, KeyError, IndexError, IOError):
+                continue
+
             # Compare the live embedding against each stored embedding.
             # This is faster than calling verify with the raw image each time.
             result = DeepFace.verify(
                 img1_path=live_embedding,
-                img2_path=embedding_path,
+                img2_path=stored_embedding,
                 model_name=FACE_MODEL,
-                enforce_detection=False # Both inputs are vectors/paths
+                enforce_detection=False # Both inputs are vectors
             )
 
             if result.get('verified'):
@@ -96,4 +118,5 @@ def find_matching_patient(image_data, all_patients):
         # This error is raised by DeepFace.represent if no face is detected.
         return None, "Verification failed: No face detected in the camera feed."
     except Exception as e:
-        return None, f"An unexpected error occurred during verification: {str(e)}"
+        # Avoid leaking internal error details
+        return None, "An unexpected error occurred during verification. Please try again later."
