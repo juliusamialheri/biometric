@@ -2,6 +2,7 @@ import os
 import sqlite3
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from flask_wtf.csrf import CSRFProtect
 from datetime import datetime
 import uuid
 
@@ -16,6 +17,9 @@ from utils.biometric import create_embedding, find_matching_patient
 app = Flask(__name__, instance_relative_config=True)
 app.config.from_object(Config)
 app.config['SECRET_KEY'] = Config.SECRET_KEY
+
+# Initialize CSRF Protection
+csrf = CSRFProtect(app)
 
 # Ensure the instance folder exists for the SQLite database
 try:
@@ -114,11 +118,17 @@ def register_patient_form():
 def register_patient_api():
     """API endpoint to handle the registration of a new patient."""
     data = request.get_json()
-    patient_name = data.get('name')
-    base64_img = data.get('image')
+    patient_name = data.get('name', '').strip()
+    base64_img = data.get('image', '')
 
     if not patient_name or not base64_img:
         return jsonify({'status': 'error', 'message': 'Missing patient name or image data.'}), 400
+
+    if len(patient_name) < 2 or len(patient_name) > 100:
+        return jsonify({'status': 'error', 'message': 'Patient name must be between 2 and 100 characters.'}), 400
+
+    if not base64_img.startswith('data:image/'):
+        return jsonify({'status': 'error', 'message': 'Invalid image format.'}), 400
 
     conn = get_db_connection()
     try:
@@ -153,7 +163,8 @@ def register_patient_api():
 
     except Exception as e:
         conn.rollback() # Rollback on any other exception
-        return jsonify({'status': 'error', 'message': f'An unexpected server error occurred: {str(e)}'}), 500
+        app.logger.error(f"Registration error: {str(e)}")
+        return jsonify({'status': 'error', 'message': 'An unexpected server error occurred. Please try again later.'}), 500
     finally:
         conn.close()
 
@@ -168,10 +179,13 @@ def verify_patient_page():
 def verify_patient_api():
     """API endpoint to handle real-time patient verification from a camera feed."""
     data = request.get_json()
-    base64_img = data.get('image')
+    base64_img = data.get('image', '')
 
     if not base64_img:
         return jsonify({'status': 'error', 'message': 'No image data received.'}), 400
+
+    if not base64_img.startswith('data:image/'):
+        return jsonify({'status': 'error', 'message': 'Invalid image format.'}), 400
 
     conn = get_db_connection()
     all_patients = conn.execute('SELECT * FROM patients WHERE face_embedding_path != "PENDING"').fetchall()

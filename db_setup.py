@@ -66,8 +66,12 @@ def setup_database():
 
         # --- Create an initial admin user for demonstration purposes ---
         print("Creating initial admin user...")
-        admin_username = "admin"
-        admin_password = "password"
+        admin_username = os.environ.get('ADMIN_USERNAME', 'admin')
+        admin_password = os.environ.get('ADMIN_PASSWORD', 'password')
+
+        if admin_password == 'password':
+            print("WARNING: Using default password 'password'. Set ADMIN_PASSWORD environment variable for better security.")
+
         hashed_password = hash_password(admin_password)
 
         cursor.execute(
